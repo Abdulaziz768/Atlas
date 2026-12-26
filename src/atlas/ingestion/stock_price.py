@@ -23,11 +23,38 @@ class StockPriceService:
 
         ingestion_time = datetime.now(timezone.utc)
 
-        time_series = data["Time Series (Daily)"]
+        time_series = data.get("Time Series (Daily)")
 
+        if not isinstance(time_series, dict) or not time_series:
+            raise RuntimeError(
+                f"No valid daily stock-price data returned for {ticker}. "
+                f"Response keys: {list(data.keys())}"
+            )
+                
         records = []
 
+        required_fields = (
+            "1. open",
+            "2. high",
+            "3. low",
+            "4. close",
+            "5. volume",
+        )
+
         for date, values in time_series.items():
+            if not isinstance(values, dict):
+                raise RuntimeError(f"Invalid price record for {ticker} on {date}")
+
+            missing_fields = [
+                field for field in required_fields if field not in values
+            ]
+
+            if missing_fields:
+                raise RuntimeError(
+                    f"Incomplete price record for {ticker} on {date}. "
+                    f"Missing fields: {missing_fields}"
+                )
+
             records.append(
                 {
                     "symbol": ticker,

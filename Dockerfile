@@ -1,4 +1,5 @@
-FROM apache/airflow:3.3.2
+
+FROM apache/airflow:3.3.2-python3.12
 
 USER root
 
@@ -19,5 +20,7 @@ RUN pip install --no-cache-dir -r /requirements.txt
 WORKDIR /opt/atlas
 
 COPY --chown=airflow:root . /opt/atlas
+
+RUN pip install --no-cache-dir --no-deps -e .
 
 ENV PYTHONPATH=/opt/atlas/src

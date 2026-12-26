@@ -1,7 +1,24 @@
+# Python
 atlas_venv/
 __pycache__/
 *.py[cod]
+*.egg-info/
+
+# Environment and OS
 .env
 .DS_Store
-*.egg-info/
+
+# Logs and build artifacts
 logs/
+.pytest_cache/
+atlas_dbt/logs/
+atlas_dbt/target/
+frontend/node_modules/
+frontend/dist/
+
+# Generated runtime data
+data/checkpoints/
+data/delta/
+data/exports/
+data/databricks_export/
+data/atlas_clean_*.csv

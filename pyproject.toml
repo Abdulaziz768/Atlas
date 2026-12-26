@@ -16,6 +16,7 @@ dependencies = [
     "fastapi",
     "uvicorn[standard]",
     "snowflake-connector-python",
+    "confluent-kafka",
 ]
 
 [project.optional-dependencies]
