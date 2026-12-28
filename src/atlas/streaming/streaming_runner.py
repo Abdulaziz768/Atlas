@@ -26,7 +26,12 @@ from atlas.streaming.silver_processor import (
     start_silver,
 )
 
-from atlas.streaming.gold_aggregator import start_gold
+from atlas.streaming.gold_aggregator import (
+    GOLD_PATH,
+    start_gold,
+)
+
+from atlas.streaming.snowflake_sink import start_snowflake_sink
 
 
 logging.basicConfig(level=logging.INFO)
@@ -99,25 +104,36 @@ def main():
         ensure_delta_table(spark, BRONZE_PATH, BRONZE_SCHEMA)
         ensure_delta_table(spark, SILVER_PATH, SILVER_SCHEMA)
 
-        # Start all three queries using the same Spark session.
+        # Start Bronze: Kafka -> Bronze Delta.
         logger.info("Starting Atlas Bronze...")
         bronze_query = start_bronze(spark)
         queries.append(bronze_query)
 
+        # Start Silver: Bronze -> validated Silver Delta.
         logger.info("Starting Atlas Silver...")
         silver_query = start_silver(spark)
         queries.append(silver_query)
 
+        # Start Gold: Silver -> aggregated Gold Delta.
         logger.info("Starting Atlas Gold...")
         gold_query = start_gold(spark)
         queries.append(gold_query)
+
+        # Start Snowflake sink: Gold Delta -> Snowflake.
+        logger.info("Starting Atlas Snowflake sink...")
+        snowflake_query = start_snowflake_sink(
+            spark,
+            gold_path=GOLD_PATH,
+            checkpoint_path="data/checkpoints/snowflake_market_metrics",
+        )
+        queries.append(snowflake_query)
 
         logger.info(
             "Atlas streaming is running. Active queries: %s",
             len(spark.streams.active),
         )
 
-        # Monitor all streaming queries.
+        # Monitor all four streaming queries.
         while True:
             spark.streams.awaitAnyTermination(10000)
 
