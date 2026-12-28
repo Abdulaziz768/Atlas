@@ -1,3 +1,4 @@
+# Git and Python environments
 .git
 .venv
 atlas_venv
@@ -6,6 +7,24 @@ __pycache__
 .pytest_cache
 .mypy_cache
 .DS_Store
+
+# Local credentials and configuration
 .env
+.env.*
+!.env.example
+.aws
 .airflow
 airflow/logs
+**/.user.yml
+
+# Local runtime data
+data/checkpoints/
+spark-warehouse/
+metastore_db/
+
+# Build and test artifacts
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/

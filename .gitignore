@@ -22,3 +22,6 @@ data/delta/
 data/exports/
 data/databricks_export/
 data/atlas_clean_*.csv
+
+# Local dbt user configuration
+atlas_dbt/.user.yml
