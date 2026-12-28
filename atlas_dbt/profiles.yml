@@ -7,7 +7,7 @@ atlas_dbt:
       password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
       database: ATLAS_DB
       schema: STAGING
-      warehouse: ATLAS_WH
+      warehouse: COMPUTE_WH
       role: ACCOUNTADMIN
       threads: 4
   target: dev
