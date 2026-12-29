@@ -1,0 +1,22 @@
+
+{
+  "job_id": 424110113482864,
+  "name": "atlas_unified_analytics",
+  "tasks": [
+    {
+      "task_key": "unified_analytics",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/mohammadabdulaziz768@gmail.com/atlas_unified_analytics_clean",
+        "source": "WORKSPACE"
+      }
+    }
+  ],
+  "schedule": null,
+  "trigger": null,
+  "deployment_notes": {
+    "orchestration": "Apache Airflow",
+    "airflow_dag_id": "atlas_unified_analytics",
+    "execution_mode": "Manual Airflow DAG trigger",
+    "task_parameters": {}
+  }
+}
