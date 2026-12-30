@@ -6,6 +6,8 @@ from atlas.api.snowflake import (
     get_stock_performance_by_ticker,
     get_streaming_summary,
     get_streaming_metrics_by_ticker,
+    get_unified_summary,
+    get_unified_metrics_by_ticker,
 )
 
 app = FastAPI(
@@ -58,6 +60,23 @@ def get_streaming_ticker(ticker: str):
         raise HTTPException(
             status_code=404,
             detail=f"No streaming data found for '{ticker.upper()}'",
+        )
+
+    return metrics
+
+@app.get("/unified/summary")
+def get_unified_overview():
+    return get_unified_summary()
+
+
+@app.get("/unified/{ticker}")
+def get_unified_ticker(ticker: str):
+    metrics = get_unified_metrics_by_ticker(ticker)
+
+    if not metrics:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No unified analytics found for '{ticker.upper()}'",
         )
 
     return metrics

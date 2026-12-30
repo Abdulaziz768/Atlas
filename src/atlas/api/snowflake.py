@@ -170,3 +170,90 @@ def get_streaming_metrics_by_ticker(ticker: str, limit: int = 100):
 
     finally:
         connection.close()
+
+def get_unified_summary():
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            WITH ticker_summary AS (
+                SELECT
+                    TICKER,
+                    COUNT(*) AS TRADING_DAYS,
+                    MIN(DATE) AS FIRST_DATE,
+                    MAX(DATE) AS LATEST_DATE,
+                    SUM(VOLUME) AS TOTAL_VOLUME,
+                    COALESCE(SUM(STREAMING_WINDOW_COUNT), 0) AS TOTAL_STREAMING_WINDOWS,
+                    COALESCE(SUM(STREAMING_TOTAL_TRADES), 0) AS TOTAL_STREAMING_TRADES,
+                    COALESCE(SUM(STREAMING_TOTAL_QUANTITY), 0) AS TOTAL_STREAMING_QUANTITY,
+                    AVG(
+                        IFF(HAS_STREAMING_DATA, AVERAGE_STREAM_PRICE, NULL)
+                    ) AS AVG_STREAMING_PRICE,
+                    COALESCE(COUNT_IF(HAS_STREAMING_DATA), 0) AS DAYS_WITH_STREAMING
+                FROM ATLAS_DB.CORE.UNIFIED_MARKET_ANALYTICS
+                GROUP BY TICKER
+            ),
+            latest_prices AS (
+                SELECT
+                    TICKER,
+                    CLOSE AS LATEST_CLOSE
+                FROM ATLAS_DB.CORE.UNIFIED_MARKET_ANALYTICS
+                QUALIFY ROW_NUMBER() OVER (
+                    PARTITION BY TICKER
+                    ORDER BY DATE DESC
+                ) = 1
+            )
+            SELECT
+                summary.*,
+                latest.LATEST_CLOSE
+            FROM ticker_summary summary
+            JOIN latest_prices latest
+                ON summary.TICKER = latest.TICKER
+            ORDER BY summary.TICKER
+        """)
+
+        columns = [column[0].lower() for column in cursor.description]
+        rows = cursor.fetchall()
+
+        return [dict(zip(columns, row)) for row in rows]
+
+    finally:
+        connection.close()
+
+def get_unified_metrics_by_ticker(ticker: str, limit: int = 180):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            SELECT
+                TICKER,
+                DATE,
+                OPEN,
+                HIGH,
+                LOW,
+                CLOSE,
+                VOLUME,
+                STREAMING_WINDOW_COUNT,
+                STREAMING_TOTAL_TRADES,
+                STREAMING_TOTAL_QUANTITY,
+                AVERAGE_STREAM_PRICE,
+                FIRST_WINDOW,
+                LAST_WINDOW,
+                HAS_STREAMING_DATA
+            FROM ATLAS_DB.CORE.UNIFIED_MARKET_ANALYTICS
+            WHERE TICKER = %s
+            ORDER BY DATE DESC
+            LIMIT %s
+        """, (ticker.upper(), limit))
+
+        columns = [column[0].lower() for column in cursor.description]
+        rows = cursor.fetchall()
+
+        return [dict(zip(columns, row)) for row in rows]
+
+    finally:
+        connection.close()
