@@ -91,3 +91,82 @@ def get_stock_performance_by_ticker(ticker: str):
 
     finally:
         connection.close()
+
+def get_streaming_summary():
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            WITH ticker_summary AS (
+                SELECT
+                    SYMBOL,
+                    COUNT(*) AS TOTAL_WINDOWS,
+                    SUM(TOTAL_TRADES) AS TOTAL_TRADES,
+                    SUM(TOTAL_QUANTITY) AS TOTAL_QUANTITY
+                FROM ATLAS_DB.CORE.STREAMING_MARKET_METRICS
+                GROUP BY SYMBOL
+            ),
+            latest_metrics AS (
+                SELECT
+                    SYMBOL,
+                    AVERAGE_PRICE AS LATEST_AVERAGE_PRICE,
+                    WINDOW_START AS LATEST_WINDOW_START,
+                    WINDOW_END AS LATEST_WINDOW_END
+                FROM ATLAS_DB.CORE.STREAMING_MARKET_METRICS
+                QUALIFY ROW_NUMBER() OVER (
+                    PARTITION BY SYMBOL
+                    ORDER BY WINDOW_END DESC
+                ) = 1
+            )
+            SELECT
+                summary.SYMBOL,
+                summary.TOTAL_WINDOWS,
+                summary.TOTAL_TRADES,
+                summary.TOTAL_QUANTITY,
+                latest.LATEST_AVERAGE_PRICE,
+                latest.LATEST_WINDOW_START,
+                latest.LATEST_WINDOW_END
+            FROM ticker_summary summary
+            JOIN latest_metrics latest
+                ON summary.SYMBOL = latest.SYMBOL
+            ORDER BY summary.SYMBOL
+        """)
+
+        columns = [column[0].lower() for column in cursor.description]
+        rows = cursor.fetchall()
+
+        return [dict(zip(columns, row)) for row in rows]
+
+    finally:
+        connection.close()
+
+
+def get_streaming_metrics_by_ticker(ticker: str, limit: int = 100):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            SELECT
+                SYMBOL,
+                WINDOW_START,
+                WINDOW_END,
+                AVERAGE_PRICE,
+                TOTAL_QUANTITY,
+                TOTAL_TRADES
+            FROM ATLAS_DB.CORE.STREAMING_MARKET_METRICS
+            WHERE SYMBOL = %s
+            ORDER BY WINDOW_END DESC
+            LIMIT %s
+        """, (ticker.upper(), limit))
+
+        columns = [column[0].lower() for column in cursor.description]
+        rows = cursor.fetchall()
+
+        return [dict(zip(columns, row)) for row in rows]
+
+    finally:
+        connection.close()

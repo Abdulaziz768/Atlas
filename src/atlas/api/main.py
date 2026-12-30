@@ -4,8 +4,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from atlas.api.snowflake import (
     get_stock_performance,
     get_stock_performance_by_ticker,
+    get_streaming_summary,
+    get_streaming_metrics_by_ticker,
 )
-
 
 app = FastAPI(
     title="Atlas API",
@@ -43,3 +44,20 @@ def get_stock(ticker: str):
         )
 
     return stock
+
+@app.get("/streaming/summary")
+def get_streaming_overview():
+    return get_streaming_summary()
+
+
+@app.get("/streaming/{ticker}")
+def get_streaming_ticker(ticker: str):
+    metrics = get_streaming_metrics_by_ticker(ticker)
+
+    if not metrics:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No streaming data found for '{ticker.upper()}'",
+        )
+
+    return metrics
