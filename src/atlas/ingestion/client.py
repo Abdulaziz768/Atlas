@@ -47,7 +47,16 @@ class APIClient:
 
             data = response.json()
 
-            for error_key in ("Error Message", "Note", "Information"):
+            if "Information" in data:
+                if attempt == self.max_retries:
+                    raise RuntimeError(
+                        f"API provider returned an error (Information): {data['Information']}"
+                    )
+
+                time.sleep(self.retry_backoff ** (attempt + 1))
+                continue
+
+            for error_key in ("Error Message", "Note"):
                 if error_key in data:
                     raise RuntimeError(
                         f"API provider returned an error ({error_key}): {data[error_key]}"

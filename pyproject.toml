@@ -17,6 +17,7 @@ dependencies = [
     "uvicorn[standard]",
     "snowflake-connector-python",
     "confluent-kafka",
+    "websocket-client",
 ]
 
 [project.optional-dependencies]
